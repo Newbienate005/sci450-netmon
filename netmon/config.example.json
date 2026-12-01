@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "poll_interval_s": 10,
+    "db_path": "netmon.db",
+    "noise_reduction": true
+  },
+  "devices": [
+    {"name": "R1",      "ip": "10.10.99.2",  "type": "router", "snmp": true},
+    {"name": "R2",      "ip": "10.10.12.2",  "type": "router", "parent": "R1", "snmp": true},
+    {"name": "R3",      "ip": "10.10.13.2",  "type": "router", "parent": "R1", "snmp": true},
+    {"name": "srv-web", "ip": "10.10.20.10", "type": "server", "parent": "R2",
+     "tcp": [80],   "http": ["http://10.10.20.10/"]},
+    {"name": "srv-db",  "ip": "10.10.20.11", "type": "server", "parent": "R2",
+     "tcp": [5432]},
+    {"name": "srv-app", "ip": "10.10.20.12", "type": "server", "parent": "R2",
+     "tcp": [8080], "http": ["http://10.10.20.12:8080/"]},
+    {"name": "pc1",     "ip": "10.10.30.20", "type": "pc",     "parent": "R3"}
+  ]
+}
