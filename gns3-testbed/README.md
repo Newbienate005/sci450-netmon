@@ -329,6 +329,10 @@ then **remove the filter**. Pass that value as `--delay-ms` on every run.
 
 ### Running one test
 
+**Shortcut:** with netmon, `py tools/comparison_test.py --mode on --run 1 --delay-ms 50` (from the repository
+root) does steps 2–5 for you, unattended, and saves the results in `results/run1_on/`. Then
+`py tools/summarise_results.py` fills in the results table below. The manual steps are:
+
 1. Restore the `baseline` snapshot and start all nodes. Wait until `python verify_lab.py` shows 7/7 healthy.
 2. Set your system to **ON**, start it, and let it poll for at least 2 minutes so it has a clean history.
 3. In a second window:

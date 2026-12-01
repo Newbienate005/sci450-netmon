@@ -35,7 +35,9 @@ python -m netmon add-user --config config.json admin
 python -m netmon web --config config.json
 ```
 
-Run the first two commands once. Then open http://localhost:8080/ and log in. The dashboard runs alongside the
+Run the first two commands once. Then open http://localhost:8080/ and log in. Logins are stored in `users.db`
+(setting `users_db_path`), separately from the monitoring data, so one account works for every config and every
+test-run database. The dashboard runs alongside the
 monitor (`run`) and only reads the database, so it can be stopped or restarted without interrupting monitoring.
 
 | Page | Shows |
@@ -89,7 +91,8 @@ and its upstream `parent`. Any setting can be overridden in the `settings` block
 
 ## Running the ON/OFF comparison test
 
-The testbed kit's `fault_driver.py` and `compare_runs.py` work with this system directly:
+The easiest way is `tools/comparison_test.py`, which runs a whole test run unattended (see the user manual,
+section 10). The individual steps it automates are:
 
 ```bash
 python -m netmon run --config config.json --noise-reduction on  --db run_on_1.db

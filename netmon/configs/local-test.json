@@ -1,0 +1,13 @@
+{
+  "settings": {
+    "poll_interval_s": 10,
+    "db_path": "local-test.db"
+  },
+  "devices": [
+    {"name": "router", "ip": "10.15.0.1", "type": "router"},
+    {"name": "laptop", "ip": "127.0.0.1", "type": "host", "parent": "router"},
+    {"name": "google-dns", "ip": "8.8.8.8", "type": "server", "parent": "router", "tcp": [53]},
+    {"name": "cloudflare", "ip": "1.1.1.1", "type": "server", "parent": "router",
+     "tcp": [443], "http": ["http://1.1.1.1/"]}
+  ]
+}
