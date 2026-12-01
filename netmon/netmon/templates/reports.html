@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros.html" import num %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Availability report</h1>
+    <p class="lede">Availability, latency, loss and downtime per device for the selected period.</p>
+  </div>
+  <a class="btn" href="{{ url_for('reports_csv', range=range_name) }}">Export CSV</a>
+</div>
+<div class="toolbar">
+  <span class="segmented" role="group" aria-label="Report period">
+    {% for r in ranges %}<a href="{{ url_for('reports', range=r) }}" {% if r == range_name %}aria-current="true"{% endif %}>Last {{ r }}</a>{% endfor %}
+  </span>
+</div>
+{% set measured = rows|selectattr('availability_pct', 'ne', none)|list %}
+{% set total_down = rows|sum(attribute='downtime_s') %}
+{% set rtts = rows|selectattr('avg_rtt_ms', 'ne', none)|map(attribute='avg_rtt_ms')|list %}
+<section class="kpis four" aria-label="Period summary">
+  <div class="kpi"><div class="label">Average availability</div><div class="value">{% if measured %}{{ '%.2f'|format(measured|sum(attribute='availability_pct') / measured|length) }}%{% else %}–{% endif %}</div></div>
+  <div class="kpi"><div class="label">Incidents</div><div class="value">{{ rows|sum(attribute='incidents') }}</div></div>
+  <div class="kpi"><div class="label">Total critical downtime</div><div class="value">{{ total_down|duration }}</div></div>
+  <div class="kpi"><div class="label">Average latency</div><div class="value">{% if rtts %}{{ '%.1f'|format(rtts|sum / rtts|length) }} ms{% else %}–{% endif %}</div></div>
+</section>
+<div class="chart-card">
+  <h3>Availability by device</h3>
+  <p class="hint">Share of polls in which the device answered. Green: 99.9% or more. Amber: 99% or more. Red: below 99%.</p>
+  <div class="chart-box" style="height: {{ 60 + 32 * rows|length }}px"><canvas id="chart-availability" role="img" aria-label="Availability by device"></canvas>
+    <div class="chart-msg" id="msg-availability" hidden>No measurements in this period yet.</div></div>
+</div>
+<div class="frame">
+  <table>
+    <thead><tr><th>Device</th><th>Parent</th><th class="num">Availability</th><th class="num">Avg latency</th><th class="num">Max latency</th><th class="num">Avg loss</th><th class="num">Incidents</th><th class="num">Downtime</th><th class="num">Polls</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr class="row-link">
+        <td><a class="primary" href="{{ url_for('device', name=r.device, range=range_name) }}">{{ r.device }}</a></td>
+        <td>{{ r.parent or '–' }}</td>
+        <td class="num">{{ num(r.availability_pct, '%', 2) }}</td>
+        <td class="num">{{ num(r.avg_rtt_ms, ' ms') }}</td>
+        <td class="num">{{ num(r.max_rtt_ms, ' ms') }}</td>
+        <td class="num">{{ num(r.avg_loss_pct, '%', 2) }}</td>
+        <td class="num">{{ r.incidents }}</td>
+        <td class="num">{{ r.downtime_s|duration }}</td>
+        <td class="num">{{ r.polls }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script type="application/json" id="report-data">{{ rows|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>{% endblock %}

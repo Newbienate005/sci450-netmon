@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · netmon</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% block chrome %}
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="{{ url_for('overview') }}">netmon</a>
+    <nav class="nav" aria-label="Main">
+      {% set ep = request.endpoint %}
+      <a href="{{ url_for('overview') }}" {% if ep in ('overview', 'device') %}aria-current="page"{% endif %}>Overview</a>
+      <a href="{{ url_for('incidents') }}" {% if ep == 'incidents' %}aria-current="page"{% endif %}>Incidents</a>
+      <a href="{{ url_for('alerts') }}" {% if ep == 'alerts' %}aria-current="page"{% endif %}>Alerts</a>
+      <a href="{{ url_for('reports') }}" {% if ep == 'reports' %}aria-current="page"{% endif %}>Reports</a>
+    </nav>
+    <div class="who">
+      <span>{{ user }}</span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn-link" type="submit">Log out</button>
+      </form>
+    </div>
+  </div>
+</header>
+<main>{% block content %}{% endblock %}</main>
+{% endblock %}
+{% block scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

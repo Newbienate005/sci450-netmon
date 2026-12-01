@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Create a user{% endblock %}
+{% block chrome %}
+<main class="auth">
+  <div class="auth-card">
+    <h1>Create the first user</h1>
+    <p class="lede">The dashboard needs at least one user account before anyone can log in. Run this on the computer running netmon, then reload this page:</p>
+    <pre class="cmd">python -m netmon add-user --config config.json admin</pre>
+    <a class="btn" href="{{ url_for('login') }}">Reload</a>
+  </div>
+</main>
+{% endblock %}

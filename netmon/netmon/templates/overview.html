@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, when, num %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div data-overview data-interval="{{ poll_interval }}">
+  <div class="page-head">
+    <div>
+      <h1>Network overview</h1>
+      <p class="lede">Live status of every monitored device, refreshed every {{ poll_interval }} seconds. Last poll: {{ when(data.last_poll, 'data-updated') }}.</p>
+    </div>
+  </div>
+  <div class="banner" data-stale role="status" {% if data.monitor_running %}hidden{% endif %}>
+    <strong>No recent measurements.</strong> The monitor doesn't seem to be running, so these statuses may be out of date. Start it with <code>python -m netmon run --config config.json</code>.
+  </div>
+
+  <section class="kpis" aria-label="Summary">
+    <div class="kpi"><div class="label">Healthy</div><div class="value" data-count="OK">{{ data.counts.OK }}</div></div>
+    <div class="kpi attn"><div class="label">Warning</div><div class="value" data-count="WARNING">{{ data.counts.WARNING }}</div></div>
+    <div class="kpi alert"><div class="label">Critical</div><div class="value" data-count="CRITICAL">{{ data.counts.CRITICAL }}</div></div>
+    <div class="kpi"><div class="label">Unreachable or flapping</div><div class="value" data-count="UNREACHABLE_FLAPPING">{{ data.counts.UNREACHABLE + data.counts.FLAPPING }}</div></div>
+    <div class="kpi"><div class="label">Open incidents</div><div class="value" data-open-incidents>{{ data.open_incidents }}</div></div>
+  </section>
+
+  <h2>Devices</h2>
+  <div class="frame">
+    <table>
+      <thead><tr><th>Device</th><th>Status</th><th>IP address</th><th class="num">Latency</th><th class="num">Loss</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for d in data.devices %}
+        <tr class="row-link" data-device="{{ d.name }}">
+          <td class="name">{% if d.depth %}<span class="tree-indent" aria-hidden="true">{{ '&nbsp;&nbsp;&nbsp;'|safe * (d.depth - 1) }}└&nbsp;</span>{% endif %}<a class="primary" href="{{ url_for('device', name=d.name) }}">{{ d.name }}</a></td>
+          <td>{{ badge(d.status, 'data-status') }}</td>
+          <td>{{ d.ip }}</td>
+          <td class="num" data-rtt>{{ num(d.rtt_ms, ' ms') }}</td>
+          <td class="num" data-loss>{{ num(d.loss_pct, '%') }}</td>
+          <td class="details" data-details>{{ d.details }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>Open incidents</h2>
+      <div class="frame">
+        {% if incidents %}
+        <table>
+          <thead><tr><th>Device</th><th>Type</th><th>Since</th><th>Cause</th></tr></thead>
+          <tbody>{% for i in incidents %}
+            <tr><td><a href="{{ url_for('device', name=i.device) }}">{{ i.device }}</a></td>
+                <td>{{ badge(i.kind) }}</td><td class="when">{{ when(i.start_ts) }}</td>
+                <td class="details">{% if i.root_device %}{{ i.root_device }} is down{% else %}{{ i.details }}{% endif %}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+        {% else %}<div class="empty"><strong>No open incidents</strong>Every device is healthy.</div>{% endif %}
+      </div>
+    </section>
+    <section>
+      <h2>Recent alerts</h2>
+      <div class="frame">
+        {% if alerts %}
+        <table>
+          <tbody>{% for a in alerts %}
+            <tr><td class="when">{{ when(a.ts) }}</td><td>{{ a.device }}</td><td>{{ badge(a.event) }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+        {% else %}<div class="empty"><strong>No alerts yet</strong>Alerts appear here when a device changes state.</div>{% endif %}
+      </div>
+      <p><a href="{{ url_for('alerts') }}">View all alerts</a></p>
+    </section>
+  </div>
+</div>
+{% endblock %}

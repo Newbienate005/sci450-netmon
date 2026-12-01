@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, when, search, filters_panel, chips, pager %}
+{% block title %}Incidents{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Incidents</h1>
+    <p class="lede">Every fault, flapping period and unreachable period, newest first.</p>
+  </div>
+</div>
+<div class="toolbar">
+  {{ search(q, 'Device, type or details') }}
+  {% set active = filters.values()|select|list|length %}
+  {% call filters_panel(filters, active) %}
+    <label>State
+      <select name="state"><option value="">All</option><option value="open" {% if filters.state == 'open' %}selected{% endif %}>Open only</option></select>
+    </label>
+    <label>Device
+      <select name="device"><option value="">All devices</option>{% for n in device_names %}<option {% if filters.device == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+    </label>
+    <label>Type
+      <select name="kind"><option value="">All types</option>{% for k in kinds %}<option {% if filters.kind == k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+    </label>
+  {% endcall %}
+</div>
+{% set chip_items = [] %}
+{% if filters.state == 'open' %}{% set _ = chip_items.append(('State: open', 'state')) %}{% endif %}
+{% if filters.device %}{% set _ = chip_items.append(('Device: ' ~ filters.device, 'device')) %}{% endif %}
+{% if filters.kind %}{% set _ = chip_items.append(('Type: ' ~ filters.kind, 'kind')) %}{% endif %}
+{% if q %}{% set _ = chip_items.append(('Search: ' ~ q, 'q')) %}{% endif %}
+{{ chips(chip_items) }}
+<div class="frame">
+  <table>
+    <thead><tr><th>Device</th><th>Type</th><th>Severity</th><th>Started ↓</th><th>Ended</th><th class="num">Duration</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for i in rows %}
+      <tr class="row-link">
+        <td><a class="primary" href="{{ url_for('device', name=i.device, tab='incidents') }}">{{ i.device }}</a></td>
+        <td>{{ badge(i.kind) }}</td><td>{{ i.severity or '–' }}</td>
+        <td class="when">{{ when(i.start_ts) }}</td>
+        <td class="when">{% if i.end_ts %}{{ when(i.end_ts) }}{% else %}<strong>ongoing</strong>{% endif %}</td>
+        <td class="num">{{ i.start_ts|span(i.end_ts) }}</td>
+        <td class="details">{% if i.root_device %}Unreachable because {{ i.root_device }} failed{% else %}{{ i.details }}{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7"><div class="empty">
+        {% if q or active %}<strong>No incidents match</strong><a href="{{ url_for('incidents') }}">Clear the search and filters</a>
+        {% else %}<strong>No incidents recorded</strong>Incidents appear here when a device has a fault.{% endif %}
+      </div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ pager(info, 'incidents') }}
+</div>
+{% endblock %}

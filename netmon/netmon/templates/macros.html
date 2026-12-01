@@ -1,0 +1,46 @@
+{% macro badge(s, attr='') -%}<span class="badge s-{{ s|replace(' ', '-') }}" {{ attr }}>{{ s }}</span>{%- endmacro %}
+
+{% macro when(ts, attr='') -%}{% if ts %}<time datetime="{{ ts }}" {{ attr }}>{{ ts[:19]|replace('T', ' ') }} UTC</time>{% else %}–{% endif %}{%- endmacro %}
+
+{% macro num(v, unit='', digits=1) -%}{% if v is none %}–{% else %}{{ ('%.' ~ digits ~ 'f')|format(v) }}{{ unit }}{% endif %}{%- endmacro %}
+
+{% macro search(q, placeholder) %}
+<form class="search" role="search" method="get">
+  {% for k, v in request.args.items() if k not in ('q', 'page') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <label class="visible-label" for="q">Search</label>
+  <input id="q" name="q" type="search" value="{{ q or '' }}" placeholder="{{ placeholder }}" data-search autocomplete="off">
+  <kbd title="Press / to search">/</kbd>
+  <button class="btn" type="submit">Search</button>
+</form>
+{% endmacro %}
+
+{% macro filters_panel(fields, active) %}
+<details class="filters">
+  <summary class="btn">Filters{% if active %} ({{ active }}){% endif %}</summary>
+  <form class="filters-panel" method="get">
+    {% if request.args.get('q') %}<input type="hidden" name="q" value="{{ request.args.get('q') }}">{% endif %}
+    {{ caller() }}
+    <button class="btn btn-primary" type="submit">Apply filters</button>
+  </form>
+</details>
+{% endmacro %}
+
+{% macro chips(items) %}
+{% if items %}
+<div class="chips" aria-label="Active filters">
+  {% for label, key in items %}<a class="chip" href="{{ url_with(**{key: None}) }}" aria-label="Remove filter {{ label }}">{{ label }} <span aria-hidden="true">×</span></a>{% endfor %}
+  <a href="{{ url_for(request.endpoint) }}">Clear all</a>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro pager(info, noun) %}
+<div class="pager">
+  <span>{% if info.total %}{{ info.first }}–{{ info.last }} of {{ info.total }} {{ noun }}{% else %}0 {{ noun }}{% endif %}</span>
+  <div class="btns">
+    <a class="btn" href="{{ url_with(page=info.page - 1) }}" {% if info.page <= 1 %}aria-disabled="true" tabindex="-1"{% endif %}>Previous</a>
+    <span>Page {{ info.page }} of {{ info.pages }}</span>
+    <a class="btn" href="{{ url_with(page=info.page + 1) }}" {% if info.page >= info.pages %}aria-disabled="true" tabindex="-1"{% endif %}>Next</a>
+  </div>
+</div>
+{% endmacro %}

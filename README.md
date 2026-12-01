@@ -14,12 +14,14 @@ python -m unittest discover -s tests
 python -m netmon run --config config.example.json
 ```
 
-On Windows, use `py` in place of `python` if `python` is not found. No third-party packages are needed.
+On Windows, use `py` in place of `python` if `python` is not found. The monitor needs no third-party packages;
+the web dashboard needs Flask (`pip install -r netmon/requirements.txt`). See [`netmon/README.md`](netmon/README.md)
+for the dashboard and e-mail alerts.
 
 ## Status
 
 - [x] Proposal, related work, GNS3 testbed design
 - [x] Iteration 1: monitoring core (probes, scheduler, storage, analysis, incidents)
-- [ ] Iteration 2: e-mail alerts and Flask dashboard
+- [x] Iteration 2: e-mail alerts and Flask dashboard
 - [ ] Lab testing and the ON/OFF comparison test
 - [ ] Final report

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, when, search, filters_panel, chips, pager %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Alerts</h1>
+    <p class="lede">Every alert sent to the administrator, newest first.</p>
+  </div>
+</div>
+<div class="toolbar">
+  {{ search(q, 'Device, event or details') }}
+  {% set active = filters.values()|select|list|length %}
+  {% call filters_panel(filters, active) %}
+    <label>Device
+      <select name="device"><option value="">All devices</option>{% for n in device_names %}<option {% if filters.device == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+    </label>
+    <label>Event
+      <select name="event"><option value="">All events</option>{% for e in events %}<option {% if filters.event == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+    </label>
+  {% endcall %}
+  <a class="btn" href="{{ url_for('alerts_csv', **request.args) }}" title="Download these alerts as CSV">Export CSV</a>
+</div>
+{% set chip_items = [] %}
+{% if filters.device %}{% set _ = chip_items.append(('Device: ' ~ filters.device, 'device')) %}{% endif %}
+{% if filters.event %}{% set _ = chip_items.append(('Event: ' ~ filters.event, 'event')) %}{% endif %}
+{% if q %}{% set _ = chip_items.append(('Search: ' ~ q, 'q')) %}{% endif %}
+{{ chips(chip_items) }}
+<div class="frame">
+  <table>
+    <thead><tr><th>Time ↓</th><th>Device</th><th>Event</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+      <tr class="row-link">
+        <td class="when">{{ when(a.ts) }}</td>
+        <td><a class="primary" href="{{ url_for('device', name=a.device, tab='alerts') }}">{{ a.device }}</a></td>
+        <td>{{ badge(a.event) }}</td>
+        <td class="details">{{ a.details }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4"><div class="empty">
+        {% if q or active %}<strong>No alerts match</strong><a href="{{ url_for('alerts') }}">Clear the search and filters</a>
+        {% else %}<strong>No alerts sent yet</strong>Alerts appear here when a device's state changes.{% endif %}
+      </div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ pager(info, 'alerts') }}
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, when, num %}
+{% block title %}{{ dev.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="crumbs"><a href="{{ url_for('overview') }}">Overview</a> › {{ dev.name }}</p>
+    <h1>{{ dev.name }}</h1>
+    <div class="meta">
+      {{ badge(latest.status if latest else 'NO DATA') }}
+      <span>{{ dev.ip }}</span><span>·</span><span>{{ dev.type }}</span>
+      {% if dev.parent %}<span>·</span><span>behind <a href="{{ url_for('device', name=dev.parent) }}">{{ dev.parent }}</a></span>{% endif %}
+      {% if children %}<span>·</span><span>{{ children|length }} device{{ 's' if children|length != 1 }} behind it</span>{% endif %}
+    </div>
+  </div>
+</div>
+{% if latest and latest.details %}<p class="lede">Last poll {{ when(latest.ts) }}: {{ latest.details }}</p>{% endif %}
+
+<nav class="tabs" aria-label="Device sections">
+  <a href="{{ url_for('device', name=dev.name, range=range_name) }}" {% if tab == 'graphs' %}aria-current="page"{% endif %}>Graphs</a>
+  <a href="{{ url_for('device', name=dev.name, tab='incidents') }}" {% if tab == 'incidents' %}aria-current="page"{% endif %}>Incidents</a>
+  <a href="{{ url_for('device', name=dev.name, tab='alerts') }}" {% if tab == 'alerts' %}aria-current="page"{% endif %}>Alerts</a>
+  <a href="{{ url_for('device', name=dev.name, tab='checks') }}" {% if tab == 'checks' %}aria-current="page"{% endif %}>Checks</a>
+</nav>
+
+{% if tab == 'graphs' %}
+<div class="toolbar">
+  <span class="segmented" role="group" aria-label="Time range">
+    {% for r in ranges %}<a href="{{ url_for('device', name=dev.name, range=r) }}" {% if r == range_name %}aria-current="true"{% endif %}>{{ r }}</a>{% endfor %}
+  </span>
+  {% if report %}<span class="meta">Availability {{ num(report.availability_pct, '%', 2) }} · {{ report.incidents }} incident{{ 's' if report.incidents != 1 }} · downtime {{ report.downtime_s|duration }}</span>{% endif %}
+</div>
+<div data-series-url="{{ url_for('api_series', name=dev.name, range=range_name) }}"
+     data-thresholds='{{ {"latency_warn_ms": config_th.latency_warn_ms, "loss_warn_pct": config_th.loss_warn_pct}|tojson }}'>
+  <div class="chart-card"><h3>Latency</h3><p class="hint">Average round-trip time. Dashed line: warning threshold.</p>
+    <div class="chart-box"><canvas id="chart-rtt" aria-label="Latency graph" role="img"></canvas><div class="chart-msg" id="msg-rtt">Loading…</div></div></div>
+  <div class="chart-card"><h3>Packet loss</h3><p class="hint">Loss over the rolling 10-poll window. Dashed line: warning threshold.</p>
+    <div class="chart-box"><canvas id="chart-loss" aria-label="Packet loss graph" role="img"></canvas><div class="chart-msg" id="msg-loss">Loading…</div></div></div>
+  <div class="chart-card"><h3>Downtime</h3><p class="hint">Share of polls in each interval where the device was critical or unreachable.</p>
+    <div class="chart-box"><canvas id="chart-down" aria-label="Downtime graph" role="img"></canvas><div class="chart-msg" id="msg-down">Loading…</div></div></div>
+</div>
+{% elif tab == 'incidents' %}
+<div class="frame">
+  {% if incidents %}
+  <table>
+    <thead><tr><th>Type</th><th>Severity</th><th>Started</th><th>Ended</th><th class="num">Duration</th><th>Details</th></tr></thead>
+    <tbody>{% for i in incidents %}
+      <tr><td>{{ badge(i.kind) }}</td><td>{{ i.severity or '–' }}</td><td class="when">{{ when(i.start_ts) }}</td>
+          <td class="when">{{ when(i.end_ts) if i.end_ts else 'ongoing' }}</td><td class="num">{{ i.start_ts|span(i.end_ts) }}</td>
+          <td class="details">{% if i.root_device %}Unreachable because {{ i.root_device }} failed{% else %}{{ i.details }}{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<div class="empty"><strong>No incidents</strong>{{ dev.name }} hasn't had any faults.</div>{% endif %}
+</div>
+{% elif tab == 'alerts' %}
+<div class="frame">
+  {% if alerts %}
+  <table>
+    <thead><tr><th>Time</th><th>Event</th><th>Details</th></tr></thead>
+    <tbody>{% for a in alerts %}
+      <tr><td class="when">{{ when(a.ts) }}</td><td>{{ badge(a.event) }}</td><td class="details">{{ a.details }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<div class="empty"><strong>No alerts</strong>No alerts have been sent for {{ dev.name }}.</div>{% endif %}
+</div>
+{% else %}
+<div class="chart-card">
+  <dl class="dl">
+    <dt>Ping</dt><dd>{{ 'Yes, latency and packet loss' if dev.ping else 'No' }}</dd>
+    <dt>TCP ports</dt><dd>{{ dev.tcp|join(', ') if dev.tcp else 'None' }}</dd>
+    <dt>HTTP</dt><dd>{{ dev.http|join(', ') if dev.http else 'None' }}</dd>
+    <dt>SNMP</dt><dd>{{ 'Yes, uptime and reboot detection' if dev.snmp else 'No' }}</dd>
+    <dt>Parent device</dt><dd>{{ dev.parent or 'None (connected directly)' }}</dd>
+    <dt>Devices behind it</dt><dd>{{ children|join(', ') if children else 'None' }}</dd>
+  </dl>
+  <p class="lede" style="margin-top: 12px">Checks are set in the configuration file.</p>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if tab == 'graphs' %}<script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>{% endif %}{% endblock %}
