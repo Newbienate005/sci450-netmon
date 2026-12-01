@@ -45,6 +45,24 @@ DEFAULT_SETTINGS = {
 
     # Section 8.3. Kept ON in both runs of the comparison test.
     "dependency_suppression": True,
+
+    # Measurements older than this are deleted (checked once an hour).
+    "retention_days": 30,
+
+    # E-mail alerts (SMTP). The password is NOT stored here: it is read from the
+    # environment variable named in password_env when the monitor starts.
+    "email": {
+        "enabled": False,
+        "smtp_host": "",
+        "smtp_port": 587,
+        "security": "starttls",          # "starttls", "ssl" or "none"
+        "username": "",
+        "password_env": "NETMON_SMTP_PASSWORD",
+        "from": "",
+        "to": [],
+        "events": ["CRITICAL", "WARNING", "RECOVERED", "FLAP_START", "FLAP_STOP", "REBOOT"],
+        "dashboard_url": "",             # optional link included in each e-mail
+    },
 }
 
 
@@ -145,6 +163,16 @@ def parse_config(raw):
         raise ConfigError("no devices configured")
     if settings.confirm_polls < 1:
         raise ConfigError("confirm_polls must be at least 1")
+    em = settings.email
+    if em["enabled"]:
+        missing = [k for k in ("smtp_host", "from") if not em[k]]
+        if missing or not em["to"]:
+            raise ConfigError("email is enabled but " + ", ".join(missing + ([] if em["to"] else ["to"]))
+                              + " is not set")
+        if em["security"] not in ("starttls", "ssl", "none"):
+            raise ConfigError("email.security must be 'starttls', 'ssl' or 'none'")
+        if isinstance(em["to"], str):
+            em["to"] = [em["to"]]
     return settings, order_parents_first(devices)
 
 
