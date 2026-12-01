@@ -1,0 +1,28 @@
+{
+  "thresholds": {
+    "latency_warn_ms": 100,
+    "latency_crit_ms": 300,
+    "loss_warn_pct": 2,
+    "loss_crit_pct": 10,
+    "http_slow_ms": 1000,
+    "tcp_slow_ms": 500,
+    "timeout_s": 3
+  },
+  "snmp_community": "public",
+  "targets": [
+    {"name": "R1",      "ip": "10.10.99.2",  "type": "router", "parent": null,
+     "ping": true, "snmp": true},
+    {"name": "R2",      "ip": "10.10.12.2",  "type": "router", "parent": "R1",
+     "ping": true, "snmp": true},
+    {"name": "R3",      "ip": "10.10.13.2",  "type": "router", "parent": "R1",
+     "ping": true, "snmp": true},
+    {"name": "srv-web", "ip": "10.10.20.10", "type": "server", "parent": "R2",
+     "ping": true, "tcp": [80],   "http": ["http://10.10.20.10/"]},
+    {"name": "srv-db",  "ip": "10.10.20.11", "type": "server", "parent": "R2",
+     "ping": true, "tcp": [5432]},
+    {"name": "srv-app", "ip": "10.10.20.12", "type": "server", "parent": "R2",
+     "ping": true, "tcp": [8080], "http": ["http://10.10.20.12:8080/"]},
+    {"name": "pc1",     "ip": "10.10.30.20", "type": "pc",     "parent": "R3",
+     "ping": true}
+  ]
+}

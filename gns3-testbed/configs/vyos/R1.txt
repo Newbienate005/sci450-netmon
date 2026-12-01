@@ -1,0 +1,26 @@
+# R1 - core router (VyOS 1.4 / 1.5 syntax)
+# eth0 -> Cloud (your laptop, 10.10.99.1)
+# eth1 -> R2
+# eth2 -> R3
+#
+# Log in as vyos / vyos, type `configure`, paste everything below, then `exit`.
+
+set system host-name R1
+set interfaces ethernet eth0 address 10.10.99.2/24
+set interfaces ethernet eth0 description 'to-laptop'
+set interfaces ethernet eth1 address 10.10.12.1/30
+set interfaces ethernet eth1 description 'to-R2'
+set interfaces ethernet eth2 address 10.10.13.1/30
+set interfaces ethernet eth2 description 'to-R3'
+
+set protocols static route 10.10.20.0/24 next-hop 10.10.12.2
+set protocols static route 10.10.30.0/24 next-hop 10.10.13.2
+
+set service snmp community public authorization ro
+set service snmp community public network 10.10.99.0/24
+set service snmp contact 'lab-admin'
+set service snmp location 'GNS3 lab - core'
+set service ssh port 22
+
+commit
+save

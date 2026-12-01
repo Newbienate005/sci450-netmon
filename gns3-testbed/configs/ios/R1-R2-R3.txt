@@ -1,0 +1,57 @@
+! Cisco IOSv versions of the same three routers.
+! Only use these if your school gives you IOSv (VIRL/CML) images.
+! IOSv names its ports Gi0/0, Gi0/1, Gi0/2 in place of eth0, eth1, eth2.
+! Enter with:  enable  ->  configure terminal  -> paste  ->  end  ->  write memory
+
+! ================= R1 =================
+hostname R1
+interface GigabitEthernet0/0
+ description to-laptop
+ ip address 10.10.99.2 255.255.255.0
+ no shutdown
+interface GigabitEthernet0/1
+ description to-R2
+ ip address 10.10.12.1 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/2
+ description to-R3
+ ip address 10.10.13.1 255.255.255.252
+ no shutdown
+ip route 10.10.20.0 255.255.255.0 10.10.12.2
+ip route 10.10.30.0 255.255.255.0 10.10.13.2
+access-list 10 permit 10.10.99.0 0.0.0.255
+snmp-server community public RO 10
+snmp-server location GNS3 lab - core
+snmp-server contact lab-admin
+
+! ================= R2 =================
+hostname R2
+interface GigabitEthernet0/0
+ description to-R1
+ ip address 10.10.12.2 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/1
+ description server-LAN
+ ip address 10.10.20.1 255.255.255.0
+ no shutdown
+ip route 0.0.0.0 0.0.0.0 10.10.12.1
+access-list 10 permit 10.10.99.0 0.0.0.255
+snmp-server community public RO 10
+snmp-server location GNS3 lab - server LAN
+snmp-server contact lab-admin
+
+! ================= R3 =================
+hostname R3
+interface GigabitEthernet0/0
+ description to-R1
+ ip address 10.10.13.2 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/1
+ description user-LAN
+ ip address 10.10.30.1 255.255.255.0
+ no shutdown
+ip route 0.0.0.0 0.0.0.0 10.10.13.1
+access-list 10 permit 10.10.99.0 0.0.0.255
+snmp-server community public RO 10
+snmp-server location GNS3 lab - user LAN
+snmp-server contact lab-admin

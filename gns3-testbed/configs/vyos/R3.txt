@@ -1,0 +1,22 @@
+# R3 - user-LAN router (VyOS 1.4 / 1.5 syntax)
+# eth0 -> R1
+# eth1 -> SW2 (user LAN 10.10.30.0/24)
+#
+# Log in as vyos / vyos, type `configure`, paste everything below, then `exit`.
+
+set system host-name R3
+set interfaces ethernet eth0 address 10.10.13.2/30
+set interfaces ethernet eth0 description 'to-R1'
+set interfaces ethernet eth1 address 10.10.30.1/24
+set interfaces ethernet eth1 description 'user-LAN'
+
+set protocols static route 0.0.0.0/0 next-hop 10.10.13.1
+
+set service snmp community public authorization ro
+set service snmp community public network 10.10.99.0/24
+set service snmp contact 'lab-admin'
+set service snmp location 'GNS3 lab - user LAN'
+set service ssh port 22
+
+commit
+save
