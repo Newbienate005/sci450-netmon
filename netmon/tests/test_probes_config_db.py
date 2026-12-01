@@ -62,6 +62,16 @@ class TestConfig(unittest.TestCase):
             with self.assertRaises(ConfigError, msg=str(raw)):
                 parse_config(raw)
 
+    def test_load_config_accepts_byte_order_mark(self):
+        import json
+        from netmon.config import load_config
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "bom.json")
+            with open(path, "w", encoding="utf-8-sig") as f:      # writes a BOM, like Notepad
+                json.dump({"devices": [{"name": "a", "ip": "1"}]}, f)
+            _, devs = load_config(path)
+            self.assertEqual(devs[0].name, "a")
+
     def test_noise_reduction_off(self):
         s, _ = parse_config({"settings": {"noise_reduction": False}, "devices": [{"name": "a", "ip": "1"}]})
         e = s.effective()

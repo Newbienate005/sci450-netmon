@@ -177,5 +177,6 @@ def parse_config(raw):
 
 
 def load_config(path):
-    with open(path, encoding="utf-8") as f:
+    # utf-8-sig also accepts the byte-order mark that Notepad and PowerShell 5 add.
+    with open(path, encoding="utf-8-sig") as f:
         return parse_config(json.load(f))
