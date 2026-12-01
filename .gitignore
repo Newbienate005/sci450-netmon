@@ -6,3 +6,5 @@ config.json
 alerts*.csv
 faults*.csv
 ~$*.docx
+*.db-wal
+*.db-shm

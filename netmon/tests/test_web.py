@@ -31,7 +31,8 @@ class TestDashboard(unittest.TestCase):
         from netmon.web import create_app
         cls.tmp = tempfile.TemporaryDirectory()
         db_path = os.path.join(cls.tmp.name, "web.db")
-        cls.settings, cls.devices = parse_config({"settings": {"db_path": db_path}, **LAB})
+        cls.settings, cls.devices = parse_config({"settings": {"db_path": db_path, "users_db_path":
+                                                               os.path.join(cls.tmp.name, "users.db")}, **LAB})
 
         # 30 polls ending now; R2 (and everything behind it) down for polls 10-17.
         state = {"i": 0}
@@ -49,8 +50,10 @@ class TestDashboard(unittest.TestCase):
         for i in range(30):
             state["i"] = i
             m.run_cycle(start + timedelta(seconds=10 * i))
-        m.db.set_user("admin", generate_password_hash("correct horse"))
         m.db.close()
+        users = Database(cls.settings.users_db_path)
+        users.set_user("admin", generate_password_hash("correct horse"))
+        users.close()
         cls.app = create_app(cls.settings, cls.devices)
         cls.app.testing = True
 
@@ -156,7 +159,8 @@ class TestNoUsers(unittest.TestCase):
     def test_setup_page_when_no_users(self):
         from netmon.web import create_app
         with tempfile.TemporaryDirectory() as tmp:
-            settings, devices = parse_config({"settings": {"db_path": os.path.join(tmp, "x.db")}, **LAB})
+            settings, devices = parse_config({"settings": {"db_path": os.path.join(tmp, "x.db"),
+                                                           "users_db_path": os.path.join(tmp, "u.db")}, **LAB})
             Database(settings.db_path).close()
             r = create_app(settings, devices).test_client().get("/login")
             self.assertEqual(r.status_code, 503)

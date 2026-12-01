@@ -57,6 +57,7 @@ def main():
     ap.add_argument("--grace-s", type=int, default=240,
                     help="time after an episode ends during which its recovery alerts still count "
                          "(default 240 s; use at least 21 x poll interval + 30 s)")
+    ap.add_argument("--json", metavar="FILE", help="also write the results as JSON (for summarise_results.py)")
     a = ap.parse_args()
     grace = timedelta(seconds=a.grace_s)
 
@@ -68,6 +69,7 @@ def main():
 
     print(f"{'EPISODE':<18} {'KIND':<10} {'ALERTS':>6} {'ROOT':>5} {'CHILD':>5} {'FIRST ALERT':>11}  EXPECTED")
     delays, fault_counts, missed = [], [], []
+    episode_results = []
     blip_alerts = child_alerts = excess_alerts = 0
     for ep in episodes:
         start, end = parse_time(ep["start_utc"]), parse_time(ep["end_utc"])
@@ -97,6 +99,8 @@ def main():
                 n = sum(1 for al in mine if al["device"] == d)
                 excess_alerts += max(0, n - IDEAL_PER_EPISODE)
 
+        episode_results.append({"episode": ep["episode"], "kind": ep["kind"], "alerts": len(mine),
+                                "root_alerts": n_root, "child_alerts": n_child, "first_alert_s": delay})
         delay_txt = f"{delay:.0f} s" if delay is not None else "none"
         rc = ("-", "-") if ep["kind"] == "degraded" else (n_root, n_child)
         print(f"{ep['episode']:<18} {ep['kind']:<10} {len(mine):>6} {rc[0]:>5} {rc[1]:>5} {delay_txt:>11}  "
@@ -122,6 +126,23 @@ def main():
     line("NOISE TOTAL", noise)
     for al in unexplained[:10]:
         print(f"    unexplained: {al['timestamp_utc']} {al['device']} {al['event']}")
+
+    if a.json:
+        import json
+        summary = {
+            "total_alerts": len(alerts),
+            "alerts_per_fault_episode": statistics.mean(fault_counts) if fault_counts else None,
+            "mean_time_to_first_alert_s": statistics.mean(delays) if delays else None,
+            "missed_faults": len(missed),
+            "blip_alerts": blip_alerts,
+            "child_alerts": child_alerts,
+            "repeated_alerts": excess_alerts,
+            "unexplained_alerts": len(unexplained),
+            "noise_total": noise,
+        }
+        with open(a.json, "w") as f:
+            json.dump({"faults_file": a.faults, "alerts_file": a.alerts, "summary": summary,
+                       "episodes": episode_results}, f, indent=2)
 
 
 if __name__ == "__main__":

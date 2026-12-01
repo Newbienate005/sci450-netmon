@@ -40,7 +40,8 @@ def iso(dt):
 def create_app(settings, devices):
     app = Flask(__name__)
     db_path = settings.db_path
-    setup_db = Database(db_path)
+    users_path = settings.users_db_path
+    setup_db = Database(users_path)
     app.secret_key = setup_db.secret_key()
     setup_db.close()
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
@@ -64,11 +65,17 @@ def create_app(settings, devices):
             g.db = Database(db_path)
         return g.db
 
+    def users_db():
+        if "users_db" not in g:
+            g.users_db = Database(users_path)
+        return g.users_db
+
     @app.teardown_appcontext
     def close_db(_exc):
-        conn = g.pop("db", None)
-        if conn:
-            conn.close()
+        for key in ("db", "users_db"):
+            conn = g.pop(key, None)
+            if conn:
+                conn.close()
 
     def csrf_token():
         if "csrf" not in session:
@@ -103,12 +110,12 @@ def create_app(settings, devices):
     # ------------------------------------------------------------------- login
     @app.route("/login", methods=["GET", "POST"])
     def login():
-        if db().user_count() == 0:
+        if users_db().user_count() == 0:
             return render_template("setup.html"), 503
         error = None
         if request.method == "POST":
             check_csrf()
-            user = db().get_user(request.form.get("username", "").strip())
+            user = users_db().get_user(request.form.get("username", "").strip())
             if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
                 session.clear()
                 session["user"] = user["username"]

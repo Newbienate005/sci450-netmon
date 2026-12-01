@@ -16,6 +16,9 @@ DEFAULT_SETTINGS = {
     "poll_interval_s": 10,
     "timeout_s": 2,
     "db_path": "netmon.db",
+    # Dashboard logins live in their own file, so one account works for every
+    # monitoring database (home test, lab, each comparison-test run).
+    "users_db_path": "users.db",
     "snmp_community": "public",
 
     # Section 7.2: 10 echo requests per poll, loss judged over the last 10 polls.

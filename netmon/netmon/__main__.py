@@ -102,7 +102,7 @@ def cmd_web(a, settings, devices):
         from .web import create_app
     except ImportError:
         sys.exit("The dashboard needs Flask. Install it with:  pip install -r requirements.txt")
-    db = Database(settings.db_path)
+    db = Database(settings.users_db_path)
     if db.user_count() == 0:
         print("note: no dashboard users yet. Create one with:\n"
               f"  python -m netmon add-user --config {a.config} admin")
@@ -120,12 +120,15 @@ def cmd_add_user(a, settings):
     username = a.username.strip()
     if not username:
         sys.exit("username can't be empty")
-    pw = getpass.getpass(f"password for {username}: ")
-    if len(pw) < 8:
-        sys.exit("use a password of at least 8 characters")
-    if getpass.getpass("repeat password: ") != pw:
-        sys.exit("the passwords don't match; nothing was changed")
-    db = Database(settings.db_path)
+    try:
+        pw = getpass.getpass(f"password for {username}: ")
+        if len(pw) < 8:
+            sys.exit("use a password of at least 8 characters")
+        if getpass.getpass("repeat password: ") != pw:
+            sys.exit("the passwords don't match; nothing was changed")
+    except (EOFError, KeyboardInterrupt):
+        sys.exit("\ncancelled; nothing was changed")
+    db = Database(settings.users_db_path)
     existed = db.get_user(username) is not None
     db.set_user(username, generate_password_hash(pw))
     print(f"{'updated password for' if existed else 'created'} user {username}")
