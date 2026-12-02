@@ -41,10 +41,32 @@ AFFECTED = {
 }
 
 
+def credentials_from_gns3_settings():
+    """GNS3 2.2 can require a login for its API. If it does, GNS3 keeps the user
+    and password in gns3_server.ini; read them so nobody has to type them."""
+    import configparser
+    from pathlib import Path
+    candidates = []
+    if os.environ.get("APPDATA"):
+        candidates += sorted(Path(os.environ["APPDATA"], "GNS3").glob("*/gns3_server.ini"), reverse=True)
+    candidates += sorted(Path.home().glob(".config/GNS3/*/gns3_server.ini"), reverse=True)
+    for ini in candidates:
+        cp = configparser.ConfigParser()
+        try:
+            cp.read(ini, encoding="utf-8")
+        except (configparser.Error, OSError):
+            continue
+        if cp.has_section("Server") and cp.getboolean("Server", "auth", fallback=False):
+            return cp.get("Server", "user", fallback=""), cp.get("Server", "password", fallback="")
+    return None, None
+
+
 class GNS3:
     def __init__(self, server, project_name, user=None, password=None):
         self.base = server.rstrip("/") + "/v2"
         self.headers = {"Content-Type": "application/json"}
+        if not user:
+            user, password = credentials_from_gns3_settings()
         if user:
             token = base64.b64encode(f"{user}:{password or ''}".encode()).decode()
             self.headers["Authorization"] = "Basic " + token
@@ -72,6 +94,9 @@ class GNS3:
                 raw = r.read()
                 return json.loads(raw) if raw else None
         except urllib.error.HTTPError as e:
+            if e.code == 401:
+                sys.exit("GNS3 asked for a login. Find the user and password in GNS3 > Edit > Preferences > "
+                         "Server and pass them with --user and --password.")
             sys.exit(f"GNS3 API error {e.code} on {method} {path}: {e.read().decode(errors='replace')}")
         except urllib.error.URLError as e:
             sys.exit(f"Cannot reach GNS3 at {self.base} ({e.reason}). Is the GNS3 GUI running? "

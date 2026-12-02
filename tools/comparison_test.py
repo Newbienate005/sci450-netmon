@@ -56,6 +56,8 @@ def main():
     ap.add_argument("--settle-s", type=int, default=240)
     ap.add_argument("--gns3-server", default="http://localhost:3080")
     ap.add_argument("--gns3-project", default="netmon-lab")
+    ap.add_argument("--gns3-user", help="only if GNS3 asks for a login and it isn't found automatically")
+    ap.add_argument("--gns3-password")
     ap.add_argument("--driver-arg", action="append", default=[],
                     help="extra option for fault_driver.py, e.g. --driver-arg=--gap-s=60 (repeatable)")
     ap.add_argument("--force", action="store_true", help="overwrite an existing run folder")
@@ -88,7 +90,9 @@ def main():
         say("injecting faults (fault_driver.py)")
         driver = subprocess.run([PY, str(TESTBED / "fault_driver.py"), "--scenario", a.scenario,
                                  "--delay-ms", str(a.delay_ms), "--log", str(out / "faults.csv"),
-                                 "--server", a.gns3_server, "--project", a.gns3_project, *a.driver_arg])
+                                 "--server", a.gns3_server, "--project", a.gns3_project,
+                                 *(["--user", a.gns3_user, "--password", a.gns3_password or ""] if a.gns3_user else []),
+                                 *a.driver_arg])
         if driver.returncode:
             sys.exit("fault_driver.py failed (see above); the run is incomplete. "
                      "Fix the problem and run again with --force.")

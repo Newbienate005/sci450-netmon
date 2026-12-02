@@ -33,6 +33,10 @@ The hierarchy is deliberate: stopping **R2** knocks out three servers at once, w
 is how you demonstrate **dependency-aware alerting** (one root-cause alert instead of
 four). Each device's `parent` field in `lab_targets.json` describes this.
 
+**Checking your progress:** from the repository root, `py tools/lab_check.py system` (after section 1),
+`gns3` (after section 4), `network` (after section 2) and `lab` (after section 7), or with no argument to
+check everything. Each problem is printed with its fix.
+
 ## What's in this folder
 
 | File | Purpose |
